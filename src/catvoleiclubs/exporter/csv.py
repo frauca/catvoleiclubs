@@ -14,10 +14,11 @@ EXCEL_DIR = LISTS_DIR / "excel"
 RowT = TypeVar("RowT")
 
 
-def write_csv(rows: Iterable[RowT], destination: Path, fieldnames: list[str]) -> Path:
+def write_csv(rows: Iterable[RowT], name: str, fieldnames: list[str]) -> Path:
     CSV_DIR.mkdir(parents=True, exist_ok=True)
     EXCEL_DIR.mkdir(parents=True, exist_ok=True)
 
+    destination = CSV_DIR / f"{name}.csv"
     with destination.open("w", newline="", encoding="utf-8") as file:
         writer = csv.DictWriter(file, fieldnames=fieldnames)
         writer.writeheader()

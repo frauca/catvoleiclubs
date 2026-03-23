@@ -1,12 +1,9 @@
 from __future__ import annotations
 
-from pathlib import Path
-
-from catvoleiclubs.exporter.csv import CSV_DIR, write_csv
-from catvoleiclubs.exporter.models import ListRow
+from catvoleiclubs.exporter.csv import write_csv
+from catvoleiclubs.exporter.excel import write_excel
+from catvoleiclubs.exporter.models import ExportFiles, ListRow
 from catvoleiclubs.model import Club
-
-CADET_CSV_FILE = CSV_DIR / "cadet.csv"
 
 
 def _count_cadet_teams(club: Club, division: str) -> int:
@@ -47,10 +44,16 @@ def build_cadet_rows(clubs: list[Club]) -> list[ListRow]:
     return rows
 
 
-def write_cadet_csv(clubs: list[Club], destination: Path = CADET_CSV_FILE) -> Path:
+def write_cadet(clubs: list[Club]) -> ExportFiles:
     rows = build_cadet_rows(clubs)
-    return write_csv(
+    csv_file = write_csv(
         rows=rows,
-        destination=destination,
+        name="cadet",
         fieldnames=list(ListRow.__dataclass_fields__.keys()),
     )
+    excel_file = write_excel(
+        rows=rows,
+        name="cadet",
+        fieldnames=list(ListRow.__dataclass_fields__.keys()),
+    )
+    return ExportFiles(csv_file=str(csv_file), excel_file=str(excel_file))

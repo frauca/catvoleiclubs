@@ -5,6 +5,7 @@ description = "Base project for scraping volleyball clubs from the Catalonia fed
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "openpyxl>=3.1.5",
     "playwright>=1.54.0",
 ]
 

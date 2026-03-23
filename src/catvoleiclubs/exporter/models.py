@@ -14,3 +14,9 @@ class ListRow:
     segunda: int
     tercera: int
     cuarta: int
+
+
+@dataclass(frozen=True)
+class ExportFiles:
+    csv_file: str
+    excel_file: str
