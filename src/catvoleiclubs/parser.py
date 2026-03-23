@@ -11,11 +11,13 @@ def _normalize_name(value: str) -> str:
     return " ".join(value.split())
 
 
-def _normalize_text(value: str) -> str:
+def _normalize_text(value: str, *, upper: bool = False) -> str:
     value = unescape(value)
     value = re.sub(r"<br\s*/?>", " ", value, flags=re.IGNORECASE)
     value = re.sub(r"<[^>]+>", " ", value)
     value = _normalize_name(value)
+    if upper:
+        value = value.upper()
     return value
 
 
@@ -93,20 +95,18 @@ def _extract_text_after_label(label: str, html: str) -> str | None:
 
 
 def _parse_category(text: str) -> Category:
-    normalized = _normalize_text(text)
+    normalized = _normalize_text(text, upper=True)
     for age in KNOWN_AGES:
         suffix = f" {age}"
-        if normalized.endswith(suffix):
+        if normalized.endswith(suffix) or normalized == age:
             division = normalized[: -len(suffix)].strip() or None
-            if division is not None and division not in KNOWN_DIVISIONS:
-                print(f"Unknown division: {division} from category: {normalized}")
             return Category(text=normalized, division=division, age=age)
 
-        if normalized == age:
-            return Category(text=normalized, division=None, age=age)
+        prefix = f"{age} "
+        if normalized.startswith(prefix):
+            division = normalized[len(prefix) :].strip() or None
+            return Category(text=normalized, division=division, age=age)
 
-    if normalized not in KNOWN_DIVISIONS:
-        print(f"Unknown category: {normalized}")
     return Category(text=normalized, division=normalized, age="SENIOR")
 
 
