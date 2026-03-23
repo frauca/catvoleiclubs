@@ -17,6 +17,7 @@ uv run catvoleiclubs
 ## Current status
 
 The current Playwright iteration uses a fixed source page in code and saves each club page as an HTML file inside `output/clubs/`.
+It also stores a local cache file in `output/clubs_cache.json` so pages newer than one year are not downloaded again.
 
 ```bash
 uv run catvoleiclubs

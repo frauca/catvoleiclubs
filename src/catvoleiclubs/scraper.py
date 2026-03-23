@@ -2,11 +2,13 @@ from __future__ import annotations
 
 import asyncio
 import re
-from dataclasses import dataclass
 from pathlib import Path
-from urllib.parse import parse_qs, urljoin, urlparse
+from urllib.parse import parse_qs, urlparse
 
-from playwright.async_api import Browser, BrowserContext, Page, async_playwright
+from playwright.async_api import Browser, BrowserContext, async_playwright
+
+from catvoleiclubs.cache import ClubCache
+from catvoleiclubs.parser import _extract_clubs
 
 SOURCE_URL = (
     "https://resultadosvoleibol.isquad.es/listado_clubs.php"
@@ -15,18 +17,7 @@ SOURCE_URL = (
 )
 OUTPUT_DIR = Path("output")
 CLUB_PAGES_DIR = OUTPUT_DIR / "clubs"
-
-
-@dataclass(frozen=True)
-class Club:
-    name: str
-    url: str
-
-
-def _normalize_name(value: str) -> str:
-    return " ".join(value.split())
-
-
+CACHE_FILE = OUTPUT_DIR / "clubs_cache.json"
 def _slugify(value: str) -> str:
     slug = re.sub(r"[^a-z0-9]+", "-", value.casefold()).strip("-")
     return slug or "club"
@@ -48,49 +39,13 @@ async def _build_context(browser: Browser) -> BrowserContext:
     )
 
 
-async def _extract_clubs(page: Page) -> list[Club]:
-    anchors: list[dict[str, str]] = await page.locator("a[href]").evaluate_all(
-        """
-        (elements) =>
-            elements.map((element) => ({
-                href: element.getAttribute("href") || "",
-                text: (element.textContent || "").trim(),
-            }))
-        """
-    )
-
-    clubs: list[Club] = []
-    seen: set[tuple[str, str]] = set()
-
-    for anchor in anchors:
-        raw_href = anchor["href"].strip()
-        name = _normalize_name(anchor["text"])
-        href = urljoin(page.url, raw_href)
-        href_lower = raw_href.lower()
-
-        if not raw_href or not name:
-            continue
-
-        if "club.php" not in href_lower:
-            continue
-
-        key = (name.casefold(), href)
-        if key in seen:
-            continue
-
-        seen.add(key)
-        clubs.append(Club(name=name, url=href))
-
-    clubs.sort(key=lambda club: club.name.casefold())
-    return clubs
-
-
 async def scrape_and_save_club_pages(*, headless: bool = True) -> list[Path]:
     async with async_playwright() as playwright:
         browser = await playwright.chromium.launch(headless=headless)
         context = await _build_context(browser)
 
         try:
+            cache = ClubCache(CACHE_FILE)
             listing_page = await context.new_page()
             await listing_page.goto(SOURCE_URL, wait_until="domcontentloaded")
             await listing_page.wait_for_load_state("networkidle")
@@ -101,14 +56,19 @@ async def scrape_and_save_club_pages(*, headless: bool = True) -> list[Path]:
             saved_files: list[Path] = []
             page = await context.new_page()
             for club in clubs:
-                await page.goto(club.url, wait_until="domcontentloaded")
-                await page.wait_for_load_state("networkidle")
                 club_id = _club_id_from_url(club.url)
                 filename = f"{club_id}-{_slugify(club.name)}.html"
                 path = CLUB_PAGES_DIR / filename
-                path.write_text(await page.content(), encoding="utf-8")
+
+                if cache.should_download(club, path):
+                    await page.goto(club.url, wait_until="domcontentloaded")
+                    await page.wait_for_load_state("networkidle")
+                    path.write_text(await page.content(), encoding="utf-8")
+                    cache.mark_downloaded(club, path)
+
                 saved_files.append(path)
 
+            cache.save()
             return saved_files
         finally:
             await context.close()
