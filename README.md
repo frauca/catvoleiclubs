@@ -10,9 +10,24 @@ This repository is prepared to work with `uv`.
 
 ```bash
 uv sync
+uv run playwright install chromium
 uv run catvoleiclubs
 ```
 
 ## Current status
 
-The initial project structure is ready. The next step will be to implement the scraper that reads the club list from the source page.
+The first Playwright iteration is ready. It uses a fixed source page in code and returns a JSON list with the club `name` and `url`.
+
+```bash
+uv run catvoleiclubs
+```
+
+## IntelliJ / PyCharm
+
+If you want to run or debug from IntelliJ:
+
+1. Set the project interpreter to [`.venv\Scripts\python.exe`](C:\Users\roger\Documents\git\catvoleiclubs\.venv\Scripts\python.exe).
+2. Mark the [`src`](C:\Users\roger\Documents\git\catvoleiclubs\src) folder as a Sources Root.
+3. Create a Python run configuration for module `catvoleiclubs`.
+
+After that, Run and Debug should work from the IDE.

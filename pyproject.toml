@@ -4,7 +4,9 @@ version = "0.1.0"
 description = "Base project for scraping volleyball clubs from the Catalonia federation results site."
 readme = "README.md"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "playwright>=1.54.0",
+]
 
 [project.scripts]
 catvoleiclubs = "catvoleiclubs.main:main"
