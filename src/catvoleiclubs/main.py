@@ -1,11 +1,9 @@
 from __future__ import annotations
 
-import json
-
-from catvoleiclubs.scraper import clubs_as_dicts, fetch_clubs_sync
+from catvoleiclubs.scraper import CLUB_PAGES_DIR, scrape_and_save_club_pages_sync
 
 
 def main() -> None:
     """Run the application entry point."""
-    clubs = fetch_clubs_sync()
-    print(json.dumps(clubs_as_dicts(clubs), indent=2, ensure_ascii=False))
+    saved_files = scrape_and_save_club_pages_sync()
+    print(f"Saved {len(saved_files)} club pages to {CLUB_PAGES_DIR}")

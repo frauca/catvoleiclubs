@@ -16,7 +16,7 @@ uv run catvoleiclubs
 
 ## Current status
 
-The first Playwright iteration is ready. It uses a fixed source page in code and returns a JSON list with the club `name` and `url`.
+The current Playwright iteration uses a fixed source page in code and saves each club page as an HTML file inside `output/clubs/`.
 
 ```bash
 uv run catvoleiclubs

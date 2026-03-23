@@ -1,9 +1,10 @@
 from __future__ import annotations
 
 import asyncio
-from dataclasses import asdict, dataclass
-from typing import Iterable
-from urllib.parse import urljoin
+import re
+from dataclasses import dataclass
+from pathlib import Path
+from urllib.parse import parse_qs, urljoin, urlparse
 
 from playwright.async_api import Browser, BrowserContext, Page, async_playwright
 
@@ -12,6 +13,8 @@ SOURCE_URL = (
     "?seleccion=0&id=2423&id_ambito=0&id_territorial=17"
     "&id_superficie=1&iframe=0&id_categoria=163&id_competicion=563"
 )
+OUTPUT_DIR = Path("output")
+CLUB_PAGES_DIR = OUTPUT_DIR / "clubs"
 
 
 @dataclass(frozen=True)
@@ -22,6 +25,16 @@ class Club:
 
 def _normalize_name(value: str) -> str:
     return " ".join(value.split())
+
+
+def _slugify(value: str) -> str:
+    slug = re.sub(r"[^a-z0-9]+", "-", value.casefold()).strip("-")
+    return slug or "club"
+
+
+def _club_id_from_url(url: str) -> str:
+    query = parse_qs(urlparse(url).query)
+    return query.get("id", ["unknown"])[0]
 
 
 async def _build_context(browser: Browser) -> BrowserContext:
@@ -36,8 +49,6 @@ async def _build_context(browser: Browser) -> BrowserContext:
 
 
 async def _extract_clubs(page: Page) -> list[Club]:
-    # The site appears to use regular anchors for club navigation. We keep the
-    # matcher broad in this first pass and filter to links that look club-related.
     anchors: list[dict[str, str]] = await page.locator("a[href]").evaluate_all(
         """
         (elements) =>
@@ -74,24 +85,35 @@ async def _extract_clubs(page: Page) -> list[Club]:
     return clubs
 
 
-async def fetch_clubs(source_url: str = SOURCE_URL, *, headless: bool = True) -> list[Club]:
+async def scrape_and_save_club_pages(*, headless: bool = True) -> list[Path]:
     async with async_playwright() as playwright:
         browser = await playwright.chromium.launch(headless=headless)
         context = await _build_context(browser)
 
         try:
+            listing_page = await context.new_page()
+            await listing_page.goto(SOURCE_URL, wait_until="domcontentloaded")
+            await listing_page.wait_for_load_state("networkidle")
+            clubs = await _extract_clubs(listing_page)
+
+            CLUB_PAGES_DIR.mkdir(parents=True, exist_ok=True)
+
+            saved_files: list[Path] = []
             page = await context.new_page()
-            await page.goto(source_url, wait_until="domcontentloaded")
-            await page.wait_for_load_state("networkidle")
-            return await _extract_clubs(page)
+            for club in clubs:
+                await page.goto(club.url, wait_until="domcontentloaded")
+                await page.wait_for_load_state("networkidle")
+                club_id = _club_id_from_url(club.url)
+                filename = f"{club_id}-{_slugify(club.name)}.html"
+                path = CLUB_PAGES_DIR / filename
+                path.write_text(await page.content(), encoding="utf-8")
+                saved_files.append(path)
+
+            return saved_files
         finally:
             await context.close()
             await browser.close()
 
 
-def fetch_clubs_sync(source_url: str = SOURCE_URL, *, headless: bool = True) -> list[Club]:
-    return asyncio.run(fetch_clubs(source_url, headless=headless))
-
-
-def clubs_as_dicts(clubs: Iterable[Club]) -> list[dict[str, str]]:
-    return [asdict(club) for club in clubs]
+def scrape_and_save_club_pages_sync(*, headless: bool = True) -> list[Path]:
+    return asyncio.run(scrape_and_save_club_pages(headless=headless))
