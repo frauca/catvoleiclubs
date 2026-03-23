@@ -2,13 +2,47 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+KNOWN_AGES = (
+    "SENIOR",
+    "JUNIOR",
+    "JUVENIL",
+    "CADETE",
+    "INFANTIL",
+    "ALEVIN",
+    "BENJAMIN",
+    "PREBENJAMIN",
+)
+
+KNOWN_DIVISIONS = (
+    "SUPERLLIGA",
+    "SUPERLIGA",
+    "SUPERLLIGA 2",
+    "SUPERLIGA 2",
+    "PRIMERA DIVISION",
+    "SEGUNDA DIVISION",
+    "TERCERA DIVISION",
+    "CUARTA DIVISION",
+    "AMATEUR SEGUNDA DIVISION",
+    "PREFERENTE",
+    "AMATEUR PRIMERA DIVISION",
+    "PRIMERA DIVISION NACIONAL"
+
+)
+
+
+@dataclass(frozen=True)
+class Category:
+    text: str
+    division: str | None = None
+    age: str | None = None
+
 
 @dataclass(frozen=True)
 class Team:
     id: str
     name: str
     url: str
-    category: str | None = None
+    category: Category | None = None
     season: str | None = None
 
 

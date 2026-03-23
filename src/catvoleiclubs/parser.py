@@ -4,7 +4,7 @@ import re
 from html import unescape
 from urllib.parse import parse_qs, urljoin, urlparse
 
-from catvoleiclubs.model import Club, Team
+from catvoleiclubs.model import Category, Club, KNOWN_AGES, KNOWN_DIVISIONS, Team
 
 
 def _normalize_name(value: str) -> str:
@@ -92,6 +92,24 @@ def _extract_text_after_label(label: str, html: str) -> str | None:
     return _extract_first_group(pattern, html)
 
 
+def _parse_category(text: str) -> Category:
+    normalized = _normalize_text(text)
+    for age in KNOWN_AGES:
+        suffix = f" {age}"
+        if normalized.endswith(suffix):
+            division = normalized[: -len(suffix)].strip() or None
+            if division is not None and division not in KNOWN_DIVISIONS:
+                print(f"Unknown division: {division} from category: {normalized}")
+            return Category(text=normalized, division=division, age=age)
+
+        if normalized == age:
+            return Category(text=normalized, division=None, age=age)
+
+    if normalized not in KNOWN_DIVISIONS:
+        print(f"Unknown category: {normalized}")
+    return Category(text=normalized, division=normalized, age="SENIOR")
+
+
 def _extract_teams(html: str, base_url: str) -> list[Team]:
     team_matches = re.finditer(
         r'<a href="(equipo\.php[^"]+)">\s*(.*?)\s*</a>\s*</b>\s*</td>\s*'
@@ -110,7 +128,7 @@ def _extract_teams(html: str, base_url: str) -> list[Team]:
                 id=team_id,
                 name=_normalize_text(raw_name),
                 url=url,
-                category=_normalize_text(raw_category),
+                category=_parse_category(raw_category),
                 season=_normalize_text(raw_season),
             )
         )
