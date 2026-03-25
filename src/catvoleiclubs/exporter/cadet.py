@@ -24,7 +24,12 @@ def build_cadet_rows(clubs: list[Club]) -> list[ListRow]:
         for club in clubs
         if any(team.category is not None and team.category.age == "CADETE" for team in club.teams)
     ]
-    filtered_clubs.sort(key=lambda club: club.name.casefold())
+    filtered_clubs.sort(
+        key=lambda club: (
+            club.distance_to_barcelona_km if club.distance_to_barcelona_km is not None else float("inf"),
+            club.name.casefold(),
+        )
+    )
 
     for index, club in enumerate(filtered_clubs, start=1):
         rows.append(

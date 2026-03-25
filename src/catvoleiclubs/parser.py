@@ -4,7 +4,8 @@ import re
 from html import unescape
 from urllib.parse import parse_qs, urljoin, urlparse
 
-from catvoleiclubs.model import Category, Club, KNOWN_AGES, KNOWN_DIVISIONS, Team
+from catvoleiclubs.exporter.distance import resolve_distance_from_map_url
+from catvoleiclubs.model import Category, Club, KNOWN_AGES, Team
 
 
 def _normalize_name(value: str) -> str:
@@ -151,24 +152,29 @@ def extract_club_details(html: str, club: Club) -> Club:
         map_url = urljoin(club.url, map_url)
 
     address_query = None
+    coordinates = None
+    distance_to_barcelona_km = None
     if map_url:
-        address_query = parse_qs(urlparse(map_url).query).get("q", [None])[0]
-        if address_query:
-            address_query = _normalize_text(address_query)
+        distance_result = resolve_distance_from_map_url(map_url, club.name, club.id)
+        address_query = distance_result.query_address
+        coordinates = distance_result.coordinates
+        distance_to_barcelona_km = distance_result.distance_km
 
     return Club(
         id=club.id,
         name=_extract_first_group(r'<h3 class="centrado">\s*(.*?)\s*</h3>', html) or club.name,
         url=club.url,
         logo_url=logo_url,
-        phone=_extract_text_after_label("TELÉFONO", html)
-        or _extract_text_after_label("TELÃ‰FONO", html),
+        phone=_extract_text_after_label("TELÃ‰FONO", html)
+        or _extract_text_after_label("TELÃƒâ€°FONO", html),
         email=email,
         website=website,
         president=_extract_text_after_label("PRESIDENTE", html),
-        pavilion=_extract_text_after_label("PABELLÓN", html)
-        or _extract_text_after_label("PABELLÃ“N", html),
+        pavilion=_extract_text_after_label("PABELLÃ“N", html)
+        or _extract_text_after_label("PABELLÃƒâ€œN", html),
         map_url=map_url,
         address_query=address_query,
+        coordinates=coordinates,
+        distance_to_barcelona_km=distance_to_barcelona_km,
         teams=_extract_teams(html, club.url),
     )
